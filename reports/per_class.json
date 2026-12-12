@@ -1,0 +1,98 @@
+{
+  "per_class_accuracy": {
+    "bucatini": 0.75,
+    "cannelloni": 0.917,
+    "cavatappi": 0.943,
+    "conchiglie": 0.944,
+    "farfalle": 1.0,
+    "fettuccine": 0.696,
+    "fusilli": 0.846,
+    "gemelli": 0.967,
+    "lasagna": 0.895,
+    "linguine": 0.703,
+    "macaroni": 0.875,
+    "orecchiette": 0.951,
+    "orzo": 0.974,
+    "penne": 0.947,
+    "ravioli": 0.972,
+    "rigatoni": 0.875,
+    "rotini": 0.514,
+    "spaghetti": 0.571,
+    "tagliatelle": 0.788,
+    "tortellini": 0.939
+  },
+  "per_class_n": {
+    "bucatini": 28,
+    "cannelloni": 36,
+    "cavatappi": 35,
+    "conchiglie": 36,
+    "farfalle": 48,
+    "fettuccine": 46,
+    "fusilli": 39,
+    "gemelli": 30,
+    "lasagna": 38,
+    "linguine": 37,
+    "macaroni": 32,
+    "orecchiette": 41,
+    "orzo": 39,
+    "penne": 38,
+    "ravioli": 36,
+    "rigatoni": 32,
+    "rotini": 35,
+    "spaghetti": 35,
+    "tagliatelle": 33,
+    "tortellini": 33
+  },
+  "top_confusions": [
+    {
+      "true": "rotini",
+      "predicted": "fusilli",
+      "count": 14
+    },
+    {
+      "true": "spaghetti",
+      "predicted": "linguine",
+      "count": 10
+    },
+    {
+      "true": "fettuccine",
+      "predicted": "tagliatelle",
+      "count": 9
+    },
+    {
+      "true": "spaghetti",
+      "predicted": "bucatini",
+      "count": 5
+    },
+    {
+      "true": "tagliatelle",
+      "predicted": "fettuccine",
+      "count": 5
+    },
+    {
+      "true": "bucatini",
+      "predicted": "linguine",
+      "count": 4
+    },
+    {
+      "true": "fettuccine",
+      "predicted": "linguine",
+      "count": 4
+    },
+    {
+      "true": "linguine",
+      "predicted": "bucatini",
+      "count": 3
+    },
+    {
+      "true": "linguine",
+      "predicted": "tagliatelle",
+      "count": 3
+    },
+    {
+      "true": "lasagna",
+      "predicted": "cannelloni",
+      "count": 3
+    }
+  ]
+}

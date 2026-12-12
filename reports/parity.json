@@ -1,0 +1,9 @@
+{
+  "n": 727,
+  "onnx_accuracy": 0.8556,
+  "fastai_accuracy": 0.8556,
+  "top1_agreement": 1.0,
+  "max_abs_prob_diff": 2e-05,
+  "onnx_top3_accuracy": 0.9725,
+  "onnx_cpu_ms_per_image_m1": 32.6
+}

@@ -1,135 +1,89 @@
-<h1 align="center">
-  <br>
-  PastaIQ-TypeDetection
-  <br>
-</h1>
+# PastaIQ-TypeDetection
 
-<h4 align="center">An Image Classifier that Identifies 20 Different Types of Pasta.</h4>
+**Identify 20 types of pasta from a photo.** ResNet34 fine-tuned with fastai on 7.3k web images, cleaned with model-assisted relabelling, then converted to ONNX and verified to give the same predictions as the original model, image for image. It's served as a Gradio app on CPU (33 ms per image).
 
-<p align="center">
-  <a href="https://github.com/swamilalit/PastaIQ-TypeDetection">
-    <img src="https://img.shields.io/github/last-commit/swamilalit/PastaIQ-TypeDetection">
-  </a>
-  <a href="https://developer.nvidia.com/cuda-downloads">
-    <img src="https://img.shields.io/badge/cuda-12.1-blue.svg">
-  </a>
-  <a href="https://opensource.org/licenses/MIT">
-    <img src="https://img.shields.io/badge/license-MIT-yellow.svg">
-  </a>
+[![CI](https://github.com/swamilalit/PastaIQ-TypeDetection/actions/workflows/ci.yml/badge.svg)](https://github.com/swamilalit/PastaIQ-TypeDetection/actions/workflows/ci.yml)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
+![ONNX Runtime](https://img.shields.io/badge/ONNX-Runtime-005CED)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-</p>
+## Results
 
-<p align="center">
-  <a href="#-overview">Overview</a> •
-  <a href="#%EF%B8%8F-dataset-preparation">Dataset Preparation</a> •
-  <a href="#-training-and-data-cleaning">Training and Data Cleaning</a> •
-  <a href="#%EF%B8%8F-build-from-source">Build from Source</a> •
-  <a href="#%EF%B8%8F-contact">Contact</a>
-</p>
+Measured on the original held-out validation split (727 images, 10%), with the released ONNX model ([`reports/`](reports/)):
 
-## 📋 Overview
+| Metric | Value |
+|---|---|
+| Top-1 accuracy | **85.6%** |
+| Top-3 accuracy | **97.3%** |
+| Agreement with the original fastai model | 727 / 727 top-1 predictions identical (max probability difference 0.00002) |
+| CPU latency (ONNX Runtime, Apple M1) | 33 ms per image |
 
-An image classification model that utilizes data collection, augmentation, model training, cleaning, deployment to classify 20 different types of pasta. The types are following:
+Where it goes wrong is informative. The errors concentrate on shapes that are nearly identical:
 
-<table align="center">
-    <tr>
-        <td>1. Spaghetti</td>
-        <td>2. Fettuccine</td>
-        <td>3. Penne</td>
-        <td>4. Rigatoni</td>
-        <td>5. Fusilli</td>
-    </tr>
-    <tr>
-        <td>6. Farfalle</td>
-        <td>7. Linguine</td>
-        <td>8. Tagliatelle</td>
-        <td>9. Lasagna</td>
-        <td>10. Ravioli</td>
-    </tr>
-    <tr>
-        <td>11. Tortellini</td>
-        <td>12. Orecchiette</td>
-        <td>13. Conchiglie</td>
-        <td>14. Rotini</td>
-        <td>15. Bucatini</td>
-    </tr>
-    <tr>
-        <td>16. Cannelloni</td>
-        <td>17. Macaroni</td>
-        <td>18. Orzo</td>
-        <td>19. Cavatappi</td>
-        <td>20. Gemelli</td>
-    </tr>
-</table>
+| True type | Predicted as | Count | Why |
+|---|---|---|---|
+| rotini | fusilli | 14 | Often the same product, sold under either name |
+| spaghetti | linguine | 10 | Round vs slightly flat strand; hard to see in a photo |
+| fettuccine | tagliatelle | 9 | Ribbon width differs by a few millimetres |
+| spaghetti | bucatini | 5 | Bucatini's hollow centre is rarely visible |
 
-## 🗂️ Dataset Preparation
-
-- **Data Collection:** The code collects images for each pasta type by searching for them using the DuckDuckGo search engine and downloading the images to corresponding folders in the [data](data/) directory. It then verifies the downloaded images and removes any failed downloads.
-- **DataLoader:** The code creates a DataBlock, which defines the structure of the data, including the image and label blocks, data splitting strategy, and image transformations. It then creates a DataLoader (dls) using the DataBlock, specifying the path to the data and the batch size.
-- **Data Augmentation:** The code applies data augmentation techniques to the images using RandomResizedCrop, which randomly crops and resizes the images to a specified size (224x224) with a minimum scaling factor of 0.5. Additional augmentation transforms are applied using aug_transforms() to further enhance the variety of the training data.
-
-The final dataset has **7.3K+** images of 20 different pasta types. Details can be found in [data_prep.ipynb](notebooks/data_prep.ipynb)
-
-## 💪 Training and Data Cleaning
-
-- **Training:** The model is trained using a **ResNet34** architecture with a 90-10 train-validation split, and fine-tuned for 5 epochs initially, achieving `~75%` accuracy. After data cleaning, the model is fine-tuned for 2 more epochs, reaching `79.5%` accuracy, and then further fine-tuned for 2 epochs, achieving a satisfactory accuracy of `~85.6%`.
-- **Data Cleaning:** The `ImageClassifierCleaner` is used to identify and remove irrelevant data points from the dataset. The data points that need to be relabeled are moved to the correct directories, ensuring the dataset's integrity and improving the model's performance.
-
-Details can be found in [training_and_data_cleaning.ipynb](notebooks/training_and_data_cleaning.ipynb). Multiple models from timm (ResNet50, EfficientNet-B0, MobileNetV3-Large) were fine-tuned as well. Details of it can be found in [this](notebooks/training_and_data_cleaning_[extended].ipynb) notebook. **ResNet34** had the best result and this will be deployed in the next step.
+Farfalle (100%), gemelli, orzo and ravioli (97% each) are almost never confused. Full per-class numbers: [`reports/per_class.json`](reports/per_class.json).
 
 <div align="center">
-<img alt="Confusion Matrix" src="notebooks/confusion_matrix.png">
-<p>Confusion matrix for the final version of fine-tuned <b>ResNet34</b> model</p>
+<img alt="Confusion matrix" src="notebooks/confusion_matrix.png" width="520">
+<p>Confusion matrix of the final ResNet34 model</p>
 </div>
 
-## ⚙️ Build from Source
+## From idea to a running app
 
-### Clone the repo
-
-```bash
-git clone https://github.com/swamilalit/PastaIQ-TypeDetection.git
-cd PastaIQ-TypeDetection/
+```mermaid
+flowchart LR
+    A[Search & download<br/>20 types × ~370 images] --> B[Verify + augment<br/>RandomResizedCrop 224, flips, lighting]
+    B --> C[Fine-tune ResNet34<br/>5 epochs: ~75%]
+    C --> D[Model-assisted cleaning<br/>ImageClassifierCleaner: relabel / drop]
+    D --> E[Fine-tune 2 + 2 epochs<br/>79.5% → 85.6%]
+    E --> F[Export to ONNX<br/>parity check on 727 images]
+    F --> G[Gradio app + Docker<br/>ONNX Runtime on CPU]
 ```
 
-### Install CUDA Toolkit
+1. **Data** ([`notebooks/data_prep.ipynb`](notebooks/data_prep.ipynb)): image search per pasta type, failed downloads removed, 7.3k images across 20 classes.
+2. **Training** ([`notebooks/training_and_data_cleaning.ipynb`](notebooks/training_and_data_cleaning.ipynb)): ResNet34, 90/10 split, fine-tuned 5 epochs (~75%). The model's most confident mistakes were then reviewed with `ImageClassifierCleaner` (wrong labels moved, junk images dropped), followed by 2 more epochs (79.5%) and 2 more (85.6%).
+3. **Model selection** ([extended notebook](notebooks/training_and_data_cleaning_[extended].ipynb)): ResNet50, EfficientNet-B0 and MobileNetV3-Large (timm) were also fine-tuned; ResNet34 scored best.
+4. **Productionising (v2.0)**: the original fastai `.pkl` no longer loads with fastai ≥ 2.8 and is an executable pickle. It was converted once to ONNX ([`scripts/export_onnx.py`](scripts/export_onnx.py)), fastai's validation preprocessing was re-implemented in NumPy, and [`scripts/check_parity.py`](scripts/check_parity.py) confirmed identical predictions. Serving now needs only `onnxruntime`, `numpy` and `pillow`.
 
-- Go to the NVIDIA CUDA Toolkit download page: https://developer.nvidia.com/cuda-downloads
-- Select "Windows" as the operating system and choose the appropriate version and installer type.
-- Download and run the installer, following the installation instructions.
-
-### Initialize and activate virtual environment
-
-```bash
-virtualenv --no-site-packages venv
-source venv/Scripts/activate
-```
-
-### Install PyTorch with CUDA support
-
-Run the following command to install PyTorch with CUDA support using `pip3`:
+## Quickstart
 
 ```bash
-pip3 install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
+git clone https://github.com/swamilalit/PastaIQ-TypeDetection.git && cd PastaIQ-TypeDetection
+uv venv && uv pip install -e ".[app]"
+
+python -m pastaiq.predict examples/01.png   # downloads the 87 MB ONNX model on first use
+python app.py                               # http://localhost:7860
 ```
-
-_Note: Replace `cu121` with the appropriate CUDA version tag that matches your installed CUDA version (e.g., `cu121` for CUDA `12.1`)._
-
-### Verify the installation
-
-Run the following code to check if PyTorch is using the GPU:
 
 ```python
-import torch
-print(torch.cuda.is_available())
+from PIL import Image
+from pastaiq.predict import PastaClassifier
+
+PastaClassifier().predict(Image.open("examples/03.png"), top=3)
+# {'fusilli': 0.89, 'rotini': 0.11, ...}
 ```
 
-If the output is `True`, then PyTorch is successfully set up to use the GPU. `torch.cuda.get_device_name(0)` should also show your GPU config.
+Docker: `docker build -t pastaiq . && docker run -p 7860:7860 pastaiq` (the model is baked into the image). CI lints, tests, checks the released model on the bundled examples, builds the image, smoke-tests the app and publishes it to GHCR.
 
-### Install Dependencies
+## Repository
 
-```bash
-pip3 install fastai fastbook nbdev gradio
+```
+src/pastaiq/predict.py   ONNX inference + fastai-equivalent preprocessing
+app.py                   Gradio app
+scripts/                 export_onnx.py (one-off conversion), check_parity.py
+notebooks/               data collection, training, cleaning, model comparison
+reports/                 parity and per-class results
+examples/                sample photos used by the app
 ```
 
-## ✉️ Contact
-[![Linkedin Badge](https://img.shields.io/badge/-LinkedIn-blue?style=flat&logo=Linkedin&logoColor=white&link=https://www.linkedin.com/in/lalit-swami/)](https://www.linkedin.com/in/lalit-swami/) [![Gmail Badge](https://img.shields.io/badge/-Gmail-c14438?style=flat&logo=Gmail&logoColor=white&link=mailto:swamilalit2014@gmail.com)](mailto:swamilalit2014@gmail.com)
+The training images and fastai pickles were removed from the working tree in v2.0 (they made every clone ~1.8 GB); they remain in git history before that commit. The images came from a web image search and belong to their owners; they are not redistributed as a dataset.
+
+## License
+
+Code MIT. Built by [Lalit Swami](https://swamilalit.github.io) · [LinkedIn](https://www.linkedin.com/in/lalit-swami/)

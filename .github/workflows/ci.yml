@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv venv --python 3.12
+      - run: uv pip install -e ".[dev]"
+      - run: uv run ruff check . && uv run ruff format --check .
+      - run: uv run pytest -q
+      - name: Released model predicts the bundled examples
+        run: uv run python -m pastaiq.predict examples/01.png examples/04.png | tee /dev/stderr | grep -q spaghetti
+
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions: { contents: read, packages: write }
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t pastaiq:ci .
+      - name: Smoke test
+        run: |
+          docker run -d --name app -p 7860:7860 pastaiq:ci
+          for i in $(seq 1 30); do curl -sf localhost:7860/ > /dev/null && break; sleep 2; done
+          curl -sf localhost:7860/ | grep -q PastaIQ
+      - name: Push to GHCR
+        if: github.ref == 'refs/heads/main'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          docker tag pastaiq:ci ghcr.io/swamilalit/pastaiq-typedetection:latest
+          docker tag pastaiq:ci ghcr.io/swamilalit/pastaiq-typedetection:${{ github.sha }}
+          docker push --all-tags ghcr.io/swamilalit/pastaiq-typedetection
